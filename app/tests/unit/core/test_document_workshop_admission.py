@@ -122,6 +122,31 @@ class DocumentAdmissionTests(unittest.TestCase):
         self.assertEqual(raised.exception.reason_code, "document_model_outside_contract")
         self.headers.assert_not_called()
 
+    def test_sol_chat_and_auxiliary_contracts_use_their_own_models_and_budgets(self):
+        from agenda import agent_openrouter
+        from core import active_document_prompt_lane as lane
+        model = "openai/gpt-6.2-sol"
+        self.view.payload["model"]["value"] = model
+        self.view.payload["response_max_tokens"] = {"value": 8192}
+        for effort in ("high", "xhigh"):
+            self.view.payload["reasoning_effort"]["value"] = effort
+            chat = llm_client.build_payload([], 0.7, 1, 20000, stream=True)
+            self.assertEqual(chat["model"], model)
+            self.assertEqual(chat["max_tokens"], 8192)
+            self.assertEqual(llm_client.build_payload([], 0.7, 1, 1024)["max_tokens"], 1024)
+            self.assertEqual(chat["reasoning"], {"effort": effort, "exclude": True})
+            self.assertTrue({"temperature", "top_p", "stop"}.isdisjoint(chat))
+            trace = llm_client.main_llm_reasoning_observability_from_payload(chat)
+            self.assertEqual(trace["main_llm_reasoning_effort_effective"], effort)
+            self.assertTrue(trace["main_llm_reasoning_hidden"])
+            self.assertEqual(trace["main_llm_reasoning_policy_kind"], "gpt62_sol_openrouter_reasoning_effort_v1")
+            doc = json.loads(self.prepare().body)
+            self.assertEqual((doc["model"], doc["max_tokens"]), ("openai/gpt-5.1", 24000))
+            self.assertEqual(doc["reasoning"], {"effort": "high", "exclude": True})
+            self.assertEqual(agent_openrouter._main_model_fields(llm_client.runtime_settings), ("openai/gpt-5.1", 900))
+        self.assertTrue(lane._model_supports_active_images(model))
+        self.assertTrue(lane._model_supports_active_files(model))
+
     def test_normal_builder_preserves_default_and_legitimate_override(self):
         from admin import runtime_settings
         # Exercise the actual provider constructor with the normal/default value

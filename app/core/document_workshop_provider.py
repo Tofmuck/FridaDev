@@ -74,7 +74,7 @@ def _merge_metadata(payload: dict, evidence: _Evidence) -> None:
     metadata = llm_client.extract_openrouter_provider_metadata(payload)
     if "model" in payload:
         model = metadata.get("provider_model")
-        if not main_llm_reasoning.model_supports_reasoning_effort(model) or (evidence.model and evidence.model != model):
+        if not main_llm_reasoning.is_gpt51_model(model) or (evidence.model and evidence.model != model):
             raise DocumentWorkshopError("document_provider_model_invalid")
         evidence.model = model
     usage = payload.get("usage")

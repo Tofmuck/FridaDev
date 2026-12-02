@@ -8,6 +8,7 @@ from core import active_document_prompt_lane
 from core import adobe_docs_prompt_lane
 from core import chat_prompt_context
 from core import continuity_capsule
+from core.main_llm_reasoning import generation_options
 from core import document_workshop_receipts
 from core import workspace_folder_notes_prompt_lane
 from core.chat_agent_lane_orchestration import (
@@ -204,13 +205,14 @@ def prepare_main_payload(
             content_kind=continuity_capsule.CONTENT_KIND,
         )
     )
+    options = generation_options(runtime_main_model, temperature, top_p, max_tokens)
     payload_manifest = main_payload_manifest.build_main_payload_manifest(
         conversation=conversation,
         prompt_messages=prompt_messages,
         runtime_main_model=runtime_main_model,
-        temperature=temperature,
-        top_p=top_p,
-        max_tokens=max_tokens,
+        temperature=options.get("temperature"),
+        top_p=options.get("top_p"),
+        max_tokens=options["max_tokens"],
         stream_req=stream_req,
         assistant_output_policy=assistant_output_policy,
         assistant_response_override=assistant_response_override,

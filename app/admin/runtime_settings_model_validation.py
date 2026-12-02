@@ -87,9 +87,9 @@ def _validate_main_model(
     )
     temperature = support.runtime_float_value(view, 'temperature')
     top_p = support.runtime_float_value(view, 'top_p')
-    reasoning_effort = main_llm_reasoning.runtime_payload_reasoning_effort(view.payload)
+    reasoning_effort = main_llm_reasoning.runtime_payload_reasoning_effort(view.payload, model=model)
     raw_reasoning_effort = support.runtime_text_value(view, 'reasoning_effort')
-    reasoning_effort_valid = raw_reasoning_effort in main_llm_reasoning.SUPPORTED_REASONING_EFFORTS
+    reasoning_effort_valid = raw_reasoning_effort in main_llm_reasoning.allowed_efforts(model)
     reasoning_effort_supported = main_llm_reasoning.model_supports_reasoning_effort(model)
     api_key_ok, api_key_detail = support.secret_runtime_status(
         view,
@@ -138,7 +138,7 @@ def _validate_main_model(
                 reasoning_effort_valid,
                 (
                     f'reasoning_effort={raw_reasoning_effort or "missing"}; '
-                    f'allowed={",".join(main_llm_reasoning.SUPPORTED_REASONING_EFFORTS)}; '
+                    f'allowed={",".join(main_llm_reasoning.allowed_efforts(model))}; '
                     f'model={model or "missing"}; '
                     f'effective={reasoning_effort}; '
                     f'model_supported={reasoning_effort_supported}'

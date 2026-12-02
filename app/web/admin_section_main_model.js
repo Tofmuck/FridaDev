@@ -186,7 +186,13 @@
       });
     };
 
+    const updateReasoningOptions = () => {
+      const field = mainModelFieldInput("reasoning_effort");
+      if (field) window.FridaMainReasoningControl.renderReasoningOptions(field, state.mainModel.draft?.model);
+    };
+
     const applyMainModelDraftToForm = () => {
+      updateReasoningOptions();
       applySectionDraftToForm({
         draft: state.mainModel.draft,
         emptyDraft: emptyMainModelDraft,
@@ -436,6 +442,14 @@
         const fieldName = target.name;
         if (!fieldName) return;
         state.mainModel.draft[fieldName] = target.value;
+        if (fieldName === "model") {
+          updateReasoningOptions();
+          const effort = window.FridaMainReasoningControl.normalizeReasoningLevel(
+            state.mainModel.draft.reasoning_effort, target.value
+          );
+          state.mainModel.draft.reasoning_effort = effort;
+          mainModelFieldInput("reasoning_effort").value = effort;
+        }
         setMainModelFieldError(fieldName, "");
         updateMainModelDirtyChip();
       });

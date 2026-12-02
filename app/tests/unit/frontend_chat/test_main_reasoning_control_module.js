@@ -40,7 +40,36 @@ test('main reasoning control does not expose reasoning details lane', () => {
     'utf8',
   );
   assert.equal(source.includes("updated_by: 'chat_reasoning_control'"), true);
-  assert.equal(source.includes('payload: buildReasoningPatchPayload(normalized)'), true);
+  assert.equal(source.includes('payload: buildReasoningPatchPayload(normalized, state.model)'), true);
   assert.equal(source.includes('reasoning_details'), false);
   assert.equal(source.includes('include_reasoning'), false);
+});
+
+test('Sol offers only high and xhigh, persists a change and reloads the selection', async () => {
+  const model = 'openai/gpt-6.2-sol';
+  const select = {
+    options: [], ownerDocument: { createElement: () => ({}) },
+    replaceChildren(...options) { this.options = options; },
+    addEventListener() {},
+  };
+  let saved = 'high';
+  const writes = [];
+  const control = reasoningControl.createMainReasoningControl({
+    selectEl: select,
+    fetchFn: async (_url, init) => {
+      if (init.method === 'PATCH') {
+        saved = JSON.parse(init.body).payload.reasoning_effort.value;
+        writes.push(saved);
+      }
+      return { ok: true, json: async () => ({ payload: { model: { value: model }, reasoning_effort: { value: saved } } }) };
+    },
+  });
+  await control.load();
+  assert.deepEqual(select.options.map(option => option.value), ['high', 'xhigh']);
+  assert.equal(select.value, 'high');
+  await control.save('xhigh');
+  await control.load();
+  assert.equal(select.value, 'xhigh');
+  assert.deepEqual(writes, ['xhigh']);
+  assert.equal(reasoningControl.normalizeReasoningLevel('medium', model), 'high');
 });

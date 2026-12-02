@@ -8,6 +8,7 @@ from typing import Any
 from agenda import agent_contract as contract
 from agenda import agent_runtime
 from agenda import product_methods
+from core.main_llm_reasoning import auxiliary_model
 
 
 STATUS_OK = 'ok'
@@ -398,7 +399,7 @@ def _main_model_fields(runtime_settings_module: Any) -> tuple[str, int]:
     payload = getattr(view, 'payload', {}) or {}
     model = str(((payload.get('model') or {}).get('value')) or '').strip()
     max_tokens = _int_value((payload.get('response_max_tokens') or {}).get('value'), default=700)
-    return model, min(max_tokens, 900)
+    return auxiliary_model(model), min(max_tokens, 900)
 
 
 def _timeout_s(config_module: Any) -> int:

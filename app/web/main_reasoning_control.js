@@ -7,30 +7,52 @@ const MAIN_REASONING_LEVELS = Object.freeze([
   Object.freeze({ value: 'high', label: 'élevé' }),
 ]);
 
+const SOL_REASONING_LEVELS = Object.freeze([
+  MAIN_REASONING_LEVELS[3],
+  Object.freeze({ value: 'xhigh', label: 'très élevé' }),
+]);
+
+function reasoningLevels(model) {
+  return model === 'openai/gpt-6.2-sol' ? SOL_REASONING_LEVELS : MAIN_REASONING_LEVELS;
+}
+
+function renderReasoningOptions(select, model) {
+  const levels = reasoningLevels(model);
+  if (select.options.length === levels.length &&
+      levels.every((level, index) => select.options[index].value === level.value)) return;
+  const options = levels.map((level) => {
+    const option = select.ownerDocument.createElement('option');
+    option.value = level.value;
+    option.textContent = level.label;
+    return option;
+  });
+  select.replaceChildren(...options);
+}
+
 const DEFAULT_MAIN_REASONING_LEVEL = 'high';
 const MAIN_REASONING_ENDPOINT = '/api/admin/settings/main-model';
 
-function normalizeReasoningLevel(value) {
+function normalizeReasoningLevel(value, model) {
   const normalized = String(value || '').trim().toLowerCase();
-  return MAIN_REASONING_LEVELS.some((level) => level.value === normalized)
+  return reasoningLevels(model).some((level) => level.value === normalized)
     ? normalized
     : DEFAULT_MAIN_REASONING_LEVEL;
 }
 
-function reasoningLabel(value) {
-  const normalized = normalizeReasoningLevel(value);
-  const level = MAIN_REASONING_LEVELS.find((candidate) => candidate.value === normalized);
+function reasoningLabel(value, model) {
+  const normalized = normalizeReasoningLevel(value, model);
+  const level = reasoningLevels(model).find((candidate) => candidate.value === normalized);
   return level ? level.label : DEFAULT_MAIN_REASONING_LEVEL;
 }
 
 function readReasoningLevelFromSettings(payload) {
-  return normalizeReasoningLevel(payload?.payload?.reasoning_effort?.value);
+  return normalizeReasoningLevel(payload?.payload?.reasoning_effort?.value, payload?.payload?.model?.value);
 }
 
-function buildReasoningPatchPayload(value) {
+function buildReasoningPatchPayload(value, model) {
   return {
     reasoning_effort: {
-      value: normalizeReasoningLevel(value),
+      value: normalizeReasoningLevel(value, model),
     },
   };
 }
@@ -45,6 +67,7 @@ function createMainReasoningControl({
   const logger = consoleObj || (typeof console !== 'undefined' ? console : { warn() {} });
   const state = {
     loaded: false,
+    model: '',
     saving: false,
     value: DEFAULT_MAIN_REASONING_LEVEL,
   };
@@ -59,19 +82,16 @@ function createMainReasoningControl({
 
   const render = () => {
     if (!selectEl) return;
-    if (!selectEl.options.length) {
-      const doc = selectEl.ownerDocument || (typeof document !== 'undefined' ? document : null);
-      if (!doc) return;
-      MAIN_REASONING_LEVELS.forEach((level) => {
-        const option = doc.createElement('option');
-        option.value = level.value;
-        option.textContent = level.label;
-        selectEl.appendChild(option);
-      });
-    }
+    renderReasoningOptions(selectEl, state.model);
     selectEl.value = state.value;
-    selectEl.title = `Raisonnement global: ${reasoningLabel(state.value)}`;
+    selectEl.title = `Raisonnement global: ${reasoningLabel(state.value, state.model)}`;
     if (state.saving) setStatus('enregistrement');
+  };
+
+  const applySettings = (data) => {
+    state.model = data?.payload?.model?.value || '';
+    state.value = readReasoningLevelFromSettings(data);
+    state.loaded = true;
   };
 
   const load = async () => {
@@ -81,22 +101,19 @@ function createMainReasoningControl({
       const response = await httpFetch(MAIN_REASONING_ENDPOINT, { method: 'GET' });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      state.value = readReasoningLevelFromSettings(data);
-      state.loaded = true;
+      applySettings(data);
       render();
     } catch (error) {
       logger.warn?.('main_reasoning_control_load_failed', error);
-      state.value = DEFAULT_MAIN_REASONING_LEVEL;
-      render();
       setStatus('indisponible');
     } finally {
-      setDisabled(false);
+      setDisabled(!state.loaded);
     }
   };
 
   const save = async (nextValue) => {
     if (!selectEl || !httpFetch) return;
-    const normalized = normalizeReasoningLevel(nextValue);
+    const normalized = normalizeReasoningLevel(nextValue, state.model);
     const previous = state.value;
     state.value = normalized;
     state.saving = true;
@@ -108,13 +125,12 @@ function createMainReasoningControl({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           updated_by: 'chat_reasoning_control',
-          payload: buildReasoningPatchPayload(normalized),
+          payload: buildReasoningPatchPayload(normalized, state.model),
         }),
       });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const data = await response.json();
-      state.value = readReasoningLevelFromSettings(data);
-      state.loaded = true;
+      applySettings(data);
       setStatus('global');
     } catch (error) {
       logger.warn?.('main_reasoning_control_save_failed', error);
@@ -151,6 +167,7 @@ const FridaMainReasoningControl = Object.freeze({
   MAIN_REASONING_ENDPOINT,
   normalizeReasoningLevel,
   reasoningLabel,
+  renderReasoningOptions,
   readReasoningLevelFromSettings,
   buildReasoningPatchPayload,
   createMainReasoningControl,

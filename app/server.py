@@ -563,8 +563,12 @@ class _LlmChatLogProxy:
         max_tokens: int,
         *,
         stream: bool = False,
+        for_chat: bool = True,
     ) -> dict[str, Any]:
-        payload = self._base.build_payload(messages, temperature, top_p, max_tokens, stream=stream)
+        options = {"stream": stream}
+        if not for_chat:
+            options["for_chat"] = False
+        payload = self._base.build_payload(messages, temperature, top_p, max_tokens, **options)
         model = str(payload.get('model') or '')
         reasoning_fields_builder = getattr(self._base, 'main_llm_reasoning_observability_from_payload', None)
         reasoning_fields = (

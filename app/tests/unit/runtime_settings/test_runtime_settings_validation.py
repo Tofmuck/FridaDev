@@ -87,6 +87,19 @@ class RuntimeSettingsValidationTests(unittest.TestCase):
         self.assertTrue(checks['api_key_runtime']['ok'])
         self.assertIn('env_fallback', checks['api_key_runtime']['detail'])
 
+    def test_sol_accepts_only_high_and_xhigh(self) -> None:
+        original_key = config.OR_KEY
+        self.addCleanup(setattr, config, 'OR_KEY', original_key)
+        config.OR_KEY = 'synthetic'
+        for effort in ('high', 'xhigh', 'medium', 'none'):
+            with self.subTest(effort=effort):
+                result = runtime_settings.validate_runtime_section(
+                    'main_model',
+                    {'model': {'value': 'openai/gpt-6.2-sol'}, 'reasoning_effort': {'value': effort}},
+                    fetcher=lambda: {},
+                )
+                self.assertEqual(result['valid'], effort in ('high', 'xhigh'))
+
     def test_validate_runtime_section_rejects_unknown_reasoning_effort(self) -> None:
         original_api_key = config.OR_KEY
         config.OR_KEY = 'sk-phase5-validation'

@@ -438,7 +438,7 @@ class ActiveDocumentPromptLaneTest(unittest.TestCase):
         self.assertIn(full_text, lane.content_message["content"])
 
     def test_active_image_builds_openrouter_multimodal_payload_text_then_image_url(self):
-        for model in ("anthropic/claude-sonnet-4.6", "openai/gpt-5.1"):
+        for model in ("anthropic/claude-sonnet-4.6", "openai/gpt-5.1", "openai/gpt-6.2-sol"):
             with self.subTest(model=model):
                 prompt_messages = [
                     {"role": "system", "content": "SYSTEM"},
@@ -547,7 +547,7 @@ class ActiveDocumentPromptLaneTest(unittest.TestCase):
         self.assertIn("[image active multimodale]", seen_contents[-1])
 
     def test_pdf_file_builds_openrouter_multimodal_payload_text_then_file(self):
-        for model in ("anthropic/claude-sonnet-4.6", "openai/gpt-5.1"):
+        for model in ("anthropic/claude-sonnet-4.6", "openai/gpt-5.1", "openai/gpt-6.2-sol"):
             with self.subTest(model=model):
                 prompt_messages = [
                     {"role": "system", "content": "SYSTEM"},

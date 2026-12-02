@@ -268,7 +268,7 @@ class DocumentProviderProgressTests(unittest.IsolatedAsyncioTestCase):
         await self.reject(SimulatedTransport(lines=lines), "document_provider_context_limit", stream=True)
 
     async def test_model_change_or_model_absence_refused(self):
-        for model in ("another/model", None):
+        for model in ("another/model", "openai/gpt-6.2-sol", None):
             self.progress = self.progress_module.DocumentPreparation(monotonic=self.clock, wait_until=self.clock.wait_until)
             await self.reject(SimulatedTransport(payload=response(model=model)), "document_provider_model_invalid")
 

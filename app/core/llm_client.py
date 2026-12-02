@@ -438,11 +438,6 @@ def log_provider_metadata(logger: Any, event_name: str, provider_metadata: Any) 
     )
 
 
-def _runtime_main_model_name() -> str:
-    view = runtime_settings.get_main_model_settings()
-    return str(view.payload['model']['value'])
-
-
 def _runtime_main_reasoning_resolution(model: str) -> main_llm_reasoning.MainLlmReasoningResolution:
     view = runtime_settings.get_main_model_settings()
     return main_llm_reasoning.resolve_main_llm_reasoning(
@@ -452,17 +447,17 @@ def _runtime_main_reasoning_resolution(model: str) -> main_llm_reasoning.MainLlm
 
 
 def build_payload(messages: list, temperature: float, top_p: float,
-                  max_tokens: int, stream: bool = False) -> dict:
+                  max_tokens: int, stream: bool = False, *, for_chat: bool = True) -> dict:
     """Construit le payload pour l'API OpenRouter."""
-    model = _runtime_main_model_name()
-    reasoning_resolution = _runtime_main_reasoning_resolution(model)
+    settings = runtime_settings.get_main_model_settings().payload
+    model = str(settings['model']['value'])
+    if not for_chat:
+        model = main_llm_reasoning.auxiliary_model(model)
+    reasoning_resolution = main_llm_reasoning.resolve_main_llm_reasoning(model=model, runtime_payload=settings)
     payload = {
         "model": model,
         "messages": messages,
-        "temperature": temperature,
-        "top_p": top_p,
-        "max_tokens": max_tokens,
-        "stop": ["<|endoftext|>", "<|return|>", "<|call|>"],
+        **main_llm_reasoning.generation_options(model, temperature, top_p, max_tokens),
     }
     reasoning_payload = main_llm_reasoning.reasoning_request_payload(reasoning_resolution)
     if reasoning_payload is not None:
@@ -477,11 +472,12 @@ def main_llm_reasoning_observability_from_payload(payload: Mapping[str, Any]) ->
     model = str(_mapping(payload).get('model') or '')
     reasoning_payload = _mapping(_mapping(payload).get('reasoning'))
     if reasoning_payload:
-        effort = main_llm_reasoning.normalize_reasoning_effort(reasoning_payload.get('effort'))
+        effort = main_llm_reasoning.normalize_reasoning_effort(reasoning_payload.get('effort'), model=model)
         resolution = main_llm_reasoning.MainLlmReasoningResolution(
             requested_effort=effort,
             effective_effort=effort,
             supported=main_llm_reasoning.model_supports_reasoning_effort(model),
+            policy_kind=main_llm_reasoning.policy_kind(model),
             sent=True,
         )
         return main_llm_reasoning.reasoning_observability_fields(resolution)

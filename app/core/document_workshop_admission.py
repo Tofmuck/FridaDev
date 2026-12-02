@@ -79,7 +79,7 @@ def prepare_document_call(
         progress.check()
     final_messages = _messages(messages)
     final_messages.append({"role": "system", "content": DOCUMENT_ENVELOPE_INSTRUCTIONS})
-    payload = llm_module.build_payload(final_messages, temperature, top_p, DOCUMENT_OUTPUT_TOKENS, stream=stream)
+    payload = llm_module.build_payload(final_messages, temperature, top_p, DOCUMENT_OUTPUT_TOKENS, stream=stream, for_chat=False)
     if type(payload) is not dict or set(payload) - _PAYLOAD_FIELDS:
         raise DocumentWorkshopError("document_payload_invalid")
     if payload.get("model") != DOCUMENT_MODEL:

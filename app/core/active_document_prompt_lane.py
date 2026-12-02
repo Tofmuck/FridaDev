@@ -12,6 +12,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Mapping, Sequence
 
 from . import active_document_visual_limits
+from .main_llm_reasoning import SOL_CHAT_MODEL
 
 REASON_TOO_LARGE = "document_too_large_for_turn"
 REASON_EMPTY = "document_empty_text"
@@ -44,6 +45,7 @@ IMAGE_CAPABLE_MAIN_MODELS = frozenset(
     {
         "anthropic/claude-sonnet-4.6",
         "openai/gpt-5.1",
+        SOL_CHAT_MODEL,
     }
 )
 FILE_CAPABLE_MAIN_MODELS = IMAGE_CAPABLE_MAIN_MODELS

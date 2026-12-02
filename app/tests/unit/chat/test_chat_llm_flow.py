@@ -310,6 +310,19 @@ class ChatLlmFlowTests(unittest.TestCase):
             ),
         )
 
+    def test_private_provider_reasoning_is_absent_from_stream_and_transcript(self):
+        chunks = (
+            {'choices': [{'delta': {'reasoning': 'private-marker', 'reasoning_details': [{'text': 'private-marker'}]}}]},
+            {'choices': [{'delta': {'content': 'Visible.'}, 'finish_reason': 'stop'}]},
+            '[DONE]',
+        )
+        case = server_chat_pipeline.exercise_chat_llm_surface(
+            surface='normal_stream', assistant_text='Visible.', provider_stream_payloads=chunks,
+        )
+        self.assertEqual(case['visible_text'], 'Visible.')
+        self.assertEqual(case['conversation']['messages'][-1]['content'], 'Visible.')
+        self.assertNotIn('private-marker', str(case['stream_parts']))
+
     def test_provider_stream_unproven_endings_remain_interrupted(self) -> None:
         fragment = 'Artificial partial assistant fragment.'
         cases = (

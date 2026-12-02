@@ -15,7 +15,7 @@ class DocumentaryLoopOwnershipTests(unittest.TestCase):
         clock=[0.]
         owner=turn.DocumentTurn(SimpleNamespace(token=SimpleNamespace(turn_id='11111111-1111-4111-8111-111111111111')),{},())
         owner.progress=DocumentPreparation(monotonic=lambda:clock[0])
-        llm=SimpleNamespace(build_payload=lambda messages,temperature,top_p,max_tokens,stream:dict(model='openai/gpt-5.1',messages=messages,
+        llm=SimpleNamespace(build_payload=lambda messages,temperature,top_p,max_tokens,stream,*,for_chat:dict(model='openai/gpt-5.1',messages=messages,
             temperature=temperature,top_p=top_p,max_tokens=max_tokens,stream=stream,reasoning={'exclude':True}),
             or_headers=lambda **_: {'Content-Type':'application/json'},strip_internal_provider_headers=lambda h:h,
             or_chat_completions_url=lambda:'http://blocked.invalid/v1/chat/completions')

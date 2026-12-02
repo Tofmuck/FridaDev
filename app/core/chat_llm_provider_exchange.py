@@ -61,9 +61,9 @@ def prepare_provider_call(
         'llm_payload',
         conversation_id=conversation['id'],
         model=call_model,
-        temperature=temperature,
-        top_p=top_p,
-        max_tokens=max_tokens,
+        temperature=payload.get('temperature'),
+        top_p=payload.get('top_p'),
+        max_tokens=payload.get('max_tokens', max_tokens),
         stream=stream_req,
         message_count=len(prompt_messages),
         provider_caller='llm',
@@ -128,6 +128,9 @@ def read_non_stream_provider_response(
         conversation_id=conversation['id'],
         **provider_fields,
     )
+    content = obj['choices'][0]['message'].get('content')
+    if content is not None and not isinstance(content, str):
+        raise requests_module.exceptions.RequestException('invalid provider text')
     return llm_module.extract_openrouter_text(obj)
 
 
@@ -206,6 +209,8 @@ def iter_stream_provider_content(
             delta_value = choice.get('delta')
             delta = delta_value if isinstance(delta_value, Mapping) else {}
             content = delta.get('content')
+            if content is not None and not isinstance(content, str):
+                raise requests_module.exceptions.RequestException('invalid provider text')
             if content:
                 yield llm_module.sanitize_provider_text(content)
         if not provider_done:

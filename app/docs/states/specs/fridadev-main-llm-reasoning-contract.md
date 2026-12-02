@@ -1,8 +1,8 @@
 # FridaDev - contrat du reasoning du LLM principal
 
 Statut: actif
-Date: 2026-05-22
-Portee: LLM principal OpenRouter `openai/gpt-5.1`, runtime settings, payload provider, controle chat, observabilite
+Date: 2026-12-02
+Portee: LLM principal OpenRouter `openai/gpt-6.2-sol` et `openai/gpt-5.1`, runtime settings, payload provider, controle chat, observabilite
 
 ## Contrat produit
 
@@ -10,7 +10,8 @@ Le niveau de reasoning du LLM principal est un reglage global de runtime setting
 
 - section: `main_model`;
 - champ: `reasoning_effort`;
-- valeurs autorisees: `none`, `low`, `medium`, `high`;
+- GPT-6.2 Sol propose `high` (élevé) et `xhigh` (très élevé) ;
+- GPT-5.1 conserve `none`, `low`, `medium` et `high` ;
 - defaut FridaDev: `high`;
 - source de verite: runtime settings / DB, avec seed/backfill compatible pour installations existantes.
 
@@ -23,7 +24,7 @@ OpenRouter accepte l'objet `reasoning` sur Chat Completions et permet `exclude=t
 
 ## Payload envoye
 
-Pour le modele principal compatible GPT-5.1, FridaDev ajoute au payload Chat Completions:
+Pour GPT-6.2 Sol et GPT-5.1, FridaDev ajoute au payload Chat Completions:
 
 ```json
 "reasoning": {
@@ -32,7 +33,9 @@ Pour le modele principal compatible GPT-5.1, FridaDev ajoute au payload Chat Com
 }
 ```
 
-La valeur de `effort` suit `main_model.reasoning_effort`. Le champ n'est pas envoye si le modele principal courant n'est pas reconnu comme compatible GPT-5.1.
+La valeur de `effort` suit `main_model.reasoning_effort`. Le champ n'est pas envoye si le modele principal courant n'est pas reconnu comme compatible.
+
+Pour GPT-6.2 Sol, le plafond est de 8 192 tokens de sortie, raisonnement compris. Une demande plus courte garde son propre plafond. Le transport omet `temperature`, `top_p` et `stop`. Agenda et l’atelier documentaire conservent GPT-5.1 et leurs budgets respectifs. Le changement de niveau dans le chat s’enregistre dans le même réglage que dans l’administration.
 
 FridaDev ne definit pas `include_reasoning`.
 
